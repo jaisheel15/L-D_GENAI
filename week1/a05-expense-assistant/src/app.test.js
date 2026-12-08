@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { totalExpenses, categoryExpenses, expenseBreakdown, budgetStatus, addExpense, expenses } from "./data.js";
+test("total 13500", () => assert.equal(totalExpenses(), 13500));
+test("food 2200", () => assert.equal(categoryExpenses("Food").total, 2200));
+test("unknown category", () => assert.equal(categoryExpenses("rent").found, false));
+test("breakdown highest shopping 5500", () => { const b = expenseBreakdown(); assert.deepEqual(b.highest, { category: "shopping", total: 5500 }); assert.equal(b.breakdown.find((x) => x.category === "travel").total, 1800); });
+test("remaining 6500", () => assert.equal(budgetStatus().remaining, 6500));
+test("another 8000 exceeds by 1500", () => { const s = budgetStatus(8000); assert.equal(s.exceedsBudgetBy, 1500); assert.equal(s.withinBudget, false); });
+test("addExpense validation + no mutation of reads", () => { assert.throws(() => addExpense({ category: "x", amount: -1 }, [])); assert.throws(() => addExpense({ category: "x", amount: NaN }, [])); assert.equal(expenses.length, 10); });

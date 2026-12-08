@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+process.env.GEMINI_API_KEY = "x"; process.env.GEMINI_MODEL = "m";
+const { app, validate, buildPrompt } = await import("./index.js");
+const post = async (body) => { const s = app.listen(0); const r = await fetch(`http://localhost:${s.address().port}/support/reply`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); s.close(); return r.status; };
+test("empty complaint -> 400", async () => assert.equal(await post({ customerName: "R", complaint: " ", tone: "friendly" }), 400));
+test("bad tone -> 400", async () => assert.equal(await post({ customerName: "R", complaint: "hi", tone: "angry" }), 400));
+test("missing body fields -> 400", async () => assert.equal(await post({}), 400));
+test("valid passes validation", () => assert.equal(validate({ customerName: "R", complaint: "x", tone: "Apologetic" }), null));
+test("prompt has policies", () => assert.match(buildPrompt({ customerName: "R", complaint: "x", tone: "friendly" }), /seven days/));

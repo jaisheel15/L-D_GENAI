@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+process.env.GOOGLE_API_KEY = "x"; process.env.GEMINI_MODEL = "m"; process.env.TAVILY_API_KEY = "x";
+import { searchProduct, filterProducts, checkStock, bundleTotal } from "./data.js";
+const { filterProductsTool, app } = await import("./index.js");
+test("MacBook Air 90000", () => assert.equal(searchProduct("macbook  air").products[0].price, 90000));
+test("unknown product", () => assert.equal(searchProduct("iPhone").found, false));
+test("laptops <=60000 incl. Dell (inclusive) with stock flag", () => { const r = filterProducts({ category: "laptop", maxPrice: 60000 }); assert.deepEqual(r.products.map((p) => p.name), ["Lenovo IdeaPad", "ASUS Vivobook", "Dell Inspiron"]); assert.equal(r.products[2].inStock, false); });
+test("16GB within 60000 -> ASUS + Dell(oos)", () => { const r = filterProducts({ category: "laptop", maxPrice: 60000, minRamGB: 16 }); assert.deepEqual(r.products.filter((p) => p.inStock).map((p) => p.name), ["ASUS Vivobook"]); });
+test("accessories with RAM requirement -> none", () => assert.equal(filterProducts({ category: "accessories", minRamGB: 8 }).count, 0));
+test("Dell out of stock", () => assert.equal(checkStock("Dell Inspiron").items[0].available, false));
+test("bundle", () => { const r = bundleTotal({ items: [{ productName: "ASUS Vivobook" }, { productName: "Logitech Mouse", quantity: 2 }], budget: 60000 }); assert.equal(r.total, 58000); assert.equal(r.withinBudget, true); });
+test("tool schema rejects negative budget", async () => assert.rejects(filterProductsTool.invoke({ category: "laptop", maxPrice: -5 })));
+test("blank prompt 400", async () => { const s = app.listen(0); const r = await fetch(`http://localhost:${s.address().port}/shopping/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); s.close(); assert.equal(r.status, 400); });

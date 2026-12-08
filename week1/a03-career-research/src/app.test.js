@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+process.env.GOOGLE_API_KEY = "x"; process.env.GEMINI_MODEL = "m"; process.env.TAVILY_API_KEY = "x";
+const { validate, finalText } = await import("./index.js");
+const ok = { targetRole: "Backend", currentSkills: [], experienceLevel: "Fresher", location: "India" };
+test("empty skills allowed", () => assert.equal(validate(ok), null));
+test("missing role", () => assert.ok(validate({ ...ok, targetRole: "" })));
+test("skills not array", () => assert.ok(validate({ ...ok, currentSkills: "js" })));
+test("skills non-string", () => assert.ok(validate({ ...ok, currentSkills: [1] })));
+test("weeks bonus", () => { assert.ok(validate({ ...ok, weeksAvailable: 0 })); assert.equal(validate({ ...ok, weeksAvailable: 6 }), null); });
+test("finalText skips tool-call msgs", () => assert.equal(finalText([{ type: "ai", content: "final", tool_calls: [] }, { type: "ai", content: "", tool_calls: [{}] }]), "final"));
